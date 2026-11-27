@@ -84,6 +84,7 @@ function renderShell(r) {
           <div class="user-chip">
             <div class="avatar">AS</div>
             <div class="user-meta"><div class="nm">AnimaSom</div><div class="rl">Administrador</div></div>
+            <button class="logout-btn" id="pw-shortcut" title="Alterar palavra-passe">${icons.lock}</button>
             <button class="logout-btn" id="logout" title="Terminar sessão">${icons.logout}</button>
           </div>
         </div>
@@ -102,6 +103,7 @@ function renderShell(r) {
 
   root.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => { closeSidebar(); navigate(b.dataset.nav); }));
   root.querySelector('#logout').addEventListener('click', () => { clearToken(); toast('Sessão terminada.'); renderLogin(); history.pushState({}, '', url('/login')); });
+  root.querySelector('#pw-shortcut').addEventListener('click', () => { closeSidebar(); navigate('/definicoes'); });
   root.querySelector('#top-new').addEventListener('click', () => openEventForm(null));
   const gs = root.querySelector('#global-search');
   gs.addEventListener('keydown', e => { if (e.key === 'Enter' && gs.value.trim()) navigate('/eventos', { q: gs.value.trim() }); });
