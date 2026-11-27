@@ -1,6 +1,7 @@
 // Reports: revenue analysis + CSV export
 import { api } from './api.js';
 import { icons, esc, money, loading, emptyState, toast, statusLabel, fmtDate } from './ui.js';
+import { downloadMonthPDF } from './pdf.js';
 
 export async function renderReports(container) {
   container.innerHTML = loading();
@@ -9,11 +10,15 @@ export async function renderReports(container) {
   catch (e) { container.innerHTML = `<div class="card card-pad">${esc(e.message)}</div>`; return; }
 
   const totalEvents = d.counts.total;
+  const now = new Date();
+  const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
   container.innerHTML = `
     <div class="filters">
       <span class="muted" style="font-size:13px;font-weight:700">Análise de todos os eventos registados</span>
       <div style="flex:1"></div>
+      <input type="month" class="filter-input" id="rep-month" value="${curMonth}" style="width:170px" title="Mês do PDF">
+      <button class="btn btn-ghost btn-sm" id="rep-pdf">${icons.download}PDF do mês</button>
       <button class="btn btn-ghost btn-sm" id="csv-btn">${icons.download}Exportar CSV</button>
     </div>
 
@@ -63,6 +68,15 @@ export async function renderReports(container) {
         </tr>`).join('')}</tbody>
       </table></div>
     </div>`;
+
+  container.querySelector('#rep-pdf').addEventListener('click', () => {
+    const val = container.querySelector('#rep-month').value;
+    if (!val) { toast('Escolha o mês do PDF.', 'err'); return; }
+    const [yy, mm] = val.split('-').map(Number);
+    const monthEvents = all.events.filter(ev => (ev.event_date || '').slice(0, 7) === val);
+    downloadMonthPDF(yy, mm - 1, monthEvents);
+    toast(`PDF de ${mm}/${yy} gerado (${monthEvents.length} evento${monthEvents.length === 1 ? '' : 's'}).`);
+  });
 
   container.querySelector('#csv-btn').addEventListener('click', () => {
     const cols = ['event_date','title','event_type','client_name','client_phone','client_email','location','zone','price','status','notes'];

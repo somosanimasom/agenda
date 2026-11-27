@@ -1,7 +1,8 @@
 // Calendar: month grid with event chips, day detail modal
 import { api } from './api.js';
-import { icons, esc, money, MONTHS, DOW, statusLabel, todayISO, openModal, closeModal, loading } from './ui.js';
+import { icons, esc, money, MONTHS, DOW, statusLabel, todayISO, openModal, closeModal, loading, toast } from './ui.js';
 import { openEventForm } from './events.js';
+import { downloadMonthPDF } from './pdf.js';
 
 let cursor = new Date();
 cursor.setDate(1);
@@ -41,6 +42,7 @@ export async function renderCalendar(container, refresh) {
       </div>
       <div style="flex:1"></div>
       <span class="muted" style="font-size:13px;font-weight:700">${events.length} evento${events.length === 1 ? '' : 's'} este mês</span>
+      <button class="btn btn-ghost btn-sm" id="cal-pdf">${icons.download}PDF do mês</button>
       <button class="btn btn-primary btn-sm" id="cal-new">${icons.plus}Novo evento</button>
     </div>
     <div class="cal-grid">
@@ -60,6 +62,10 @@ export async function renderCalendar(container, refresh) {
   container.querySelector('#cal-next').addEventListener('click', () => { cursor.setMonth(cursor.getMonth() + 1); renderCalendar(container, refresh); });
   container.querySelector('#cal-today').addEventListener('click', () => { cursor = new Date(); cursor.setDate(1); renderCalendar(container, refresh); });
   container.querySelector('#cal-new').addEventListener('click', () => openEventForm(null));
+  container.querySelector('#cal-pdf').addEventListener('click', () => {
+    downloadMonthPDF(y, m, events);
+    toast(`PDF de ${MONTHS[m]} ${y} gerado.`);
+  });
 
   container.querySelectorAll('[data-day]').forEach(cell => cell.addEventListener('click', () => {
     const iso = cell.dataset.day;
