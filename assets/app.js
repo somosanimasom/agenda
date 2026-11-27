@@ -2,7 +2,6 @@
 import { api, getToken, setToken, clearToken } from './api.js';
 import { icons, esc, toast } from './ui.js';
 import { renderDashboard } from './dashboard.js';
-import { renderCalendar } from './calendar.js';
 import { renderEvents, openEventForm, setEventRefresh, setEventFilters } from './events.js';
 import { renderClients } from './clients.js';
 import { renderReports } from './reports.js';
@@ -12,7 +11,6 @@ const root = document.getElementById('root');
 
 const ROUTES = {
   '/painel': { title: 'Painel', crumb: 'Visão geral do negócio', icon: 'dashboard', render: renderDashboard },
-  '/agenda': { title: 'Agenda', crumb: 'Calendário de eventos', icon: 'calendar', render: renderCalendar },
   '/eventos': { title: 'Eventos', crumb: 'Lista e gestão de eventos', icon: 'events', render: renderEvents },
   '/clientes': { title: 'Clientes', crumb: 'Contactos e histórico', icon: 'clients', render: renderClients },
   '/relatorios': { title: 'Relatórios', crumb: 'Receitas e exportação', icon: 'reports', render: renderReports },
@@ -129,7 +127,7 @@ function renderLogin() {
           <h1>Cada festa, <em>perfeitamente</em> organizada.</h1>
           <p>Gerir eventos, clientes e receitas num só lugar — da primeira reserva ao último aplauso.</p>
           <div class="login-feats">
-            <span class="feat-chip">${icons.calendar} Agenda visual</span>
+            <span class="feat-chip">${icons.events} Gestão de eventos</span>
             <span class="feat-chip">${icons.clients} Clientes</span>
             <span class="feat-chip">${icons.reports} Receitas em tempo real</span>
           </div>
