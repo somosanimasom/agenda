@@ -1,7 +1,8 @@
 /**
  * AnimaSom Agenda — API
  * Event management suite: events, clients, dashboard stats, revenue reports.
- * Auth: fixed credentials (animasom / animasom) -> HMAC-signed session token.
+ * Auth: credentials stored in Postgres (scrypt hash + salt), seeded with
+ * animasom / animasom on first run -> HMAC-signed session token.
  */
 import pg from 'pg';
 import crypto from 'node:crypto';
@@ -18,17 +19,19 @@ function json(data, statusCode = 200) {
 
 // ---- Auth ----------------------------------------------------------------
 const AUTH_USER = 'animasom';
-const AUTH_PASS = 'animasom';
+const AUTH_PASS = 'animasom'; // initial password, seeded into the database on first run
 const SECRET = crypto.createHash('sha256').update('animasom-agenda::' + (process.env.OPENKBS_API_KEY || 'dev-secret')).digest();
 const TOKEN_TTL_MS = 1000 * 60 * 60 * 12; // 12h
 
 function b64url(buf) { return Buffer.from(buf).toString('base64url'); }
-function signToken(username) {
-  const payload = b64url(JSON.stringify({ u: username, exp: Date.now() + TOKEN_TTL_MS }));
+function hashPass(password, salt) { return crypto.scryptSync(String(password), salt, 32).toString('hex'); }
+const passVersion = row => row.hash.slice(0, 16);
+function signToken(username, pv) {
+  const payload = b64url(JSON.stringify({ u: username, exp: Date.now() + TOKEN_TTL_MS, pv }));
   const sig = b64url(crypto.createHmac('sha256', SECRET).update(payload).digest());
   return `${payload}.${sig}`;
 }
-function verifyToken(token) {
+function verifyToken(token, pv) {
   if (!token || typeof token !== 'string' || !token.includes('.')) return null;
   const [payload, sig] = token.split('.');
   const expected = b64url(crypto.createHmac('sha256', SECRET).update(payload).digest());
@@ -37,6 +40,7 @@ function verifyToken(token) {
   try {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString());
     if (data.exp < Date.now()) return null;
+    if (data.pv !== pv) return null; // password changed -> old sessions die
     return data;
   } catch { return null; }
 }
@@ -86,8 +90,43 @@ async function ensureSchema(db) {
     CREATE INDEX IF NOT EXISTS events_status_idx ON events (status);
     CREATE INDEX IF NOT EXISTS events_client_idx ON events (client_name);
     ALTER TABLE events ADD COLUMN IF NOT EXISTS zone TEXT NOT NULL DEFAULT '';
+    CREATE TABLE IF NOT EXISTS app_auth (
+      id         INTEGER PRIMARY KEY DEFAULT 1,
+      username   TEXT NOT NULL,
+      salt       TEXT NOT NULL,
+      hash       TEXT NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
   `);
   schemaReady = true;
+}
+
+async function getAuth(db) {
+  const { rows } = await db.query('SELECT * FROM app_auth WHERE id = 1');
+  if (rows.length) return rows[0];
+  const salt = crypto.randomBytes(16).toString('hex');
+  const ins = await db.query(
+    'INSERT INTO app_auth (id, username, salt, hash) VALUES (1, $1, $2, $3) ON CONFLICT (id) DO NOTHING RETURNING *',
+    [AUTH_USER, salt, hashPass(AUTH_PASS, salt)]);
+  if (ins.rows.length) return ins.rows[0];
+  return (await db.query('SELECT * FROM app_auth WHERE id = 1')).rows[0];
+}
+
+async function changePassword(db, row, body) {
+  const current = String(body.current_password ?? '');
+  const next = String(body.new_password ?? '');
+  const calc = Buffer.from(hashPass(current, row.salt));
+  const stored = Buffer.from(row.hash);
+  if (!(calc.length === stored.length && crypto.timingSafeEqual(calc, stored))) {
+    return json({ error: 'A palavra-passe atual está incorreta.' }, 400);
+  }
+  if (next.length < 6) return json({ error: 'A nova palavra-passe deve ter pelo menos 6 caracteres.' }, 400);
+  if (next.length > 120) return json({ error: 'A nova palavra-passe é demasiado longa.' }, 400);
+  if (next === current) return json({ error: 'A nova palavra-passe tem de ser diferente da atual.' }, 400);
+  const salt = crypto.randomBytes(16).toString('hex');
+  await db.query('UPDATE app_auth SET salt = $1, hash = $2, updated_at = now() WHERE id = 1',
+    [salt, hashPass(next, salt)]);
+  return json({ ok: true });
 }
 
 const EVENT_FIELDS = ['title','client_name','client_phone','client_email','event_type','event_date','start_time','end_time','location','zone','guests','package','price','deposit','status','payment_status','notes'];
@@ -227,8 +266,15 @@ export const handler = async (event) => {
   try {
     if (action === 'login') {
       const { username, password } = body;
-      if (username === AUTH_USER && password === AUTH_PASS) {
-        return json({ token: signToken(username), user: { username, name: 'AnimaSom', role: 'admin' } });
+      const db = getPool();
+      if (!db) return json({ error: 'database_unavailable' }, 503);
+      await ensureSchema(db);
+      const row = await getAuth(db);
+      const calc = Buffer.from(hashPass(password ?? '', row.salt));
+      const stored = Buffer.from(row.hash);
+      const okPass = calc.length === stored.length && crypto.timingSafeEqual(calc, stored);
+      if (username === row.username && okPass) {
+        return json({ token: signToken(username, passVersion(row)), user: { username, name: 'AnimaSom', role: 'admin' } });
       }
       return json({ error: 'invalid_credentials' }, 401);
     }
@@ -238,15 +284,16 @@ export const handler = async (event) => {
     }
 
     // Protected actions
-    const auth = verifyToken(body.token);
-    if (!auth) return json({ error: 'unauthorized' }, 401);
-
     const db = getPool();
     if (!db) return json({ error: 'database_unavailable' }, 503);
     await ensureSchema(db);
+    const authRow = await getAuth(db);
+    const auth = verifyToken(body.token, passVersion(authRow));
+    if (!auth) return json({ error: 'unauthorized' }, 401);
 
     switch (action) {
       case 'me': return json({ user: { username: auth.u, name: 'AnimaSom', role: 'admin' } });
+      case 'auth.change': return await changePassword(db, authRow, body);
       case 'events.list': return await listEvents(db, body);
       case 'events.get': return await getEvent(db, body);
       case 'events.create': return await createEvent(db, body);

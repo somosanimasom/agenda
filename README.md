@@ -13,6 +13,7 @@ Aplicação de gestão de eventos da **AnimaSom** — agenda visual, clientes, r
 - **Eventos** — lista com pesquisa e filtros (estado, tipo), criação/edição/eliminação. Formulário igual ao de referência: Data (Dia da Semana e Mês automáticos), Tipo de Evento (16 tipos, incl. **Aluguer**), Estado (Confirmado / Realizado), Nome do Cliente, **Contato** (telefone ou email), Local, Zona, Preço (€) e Notas
 - **Clientes** — agregados automaticamente dos eventos, com contactos, nº de eventos e valor total
 - **Relatórios** — receita total, eventos realizados, por realizar, receita por tipo e **PDF por mês** (escolha do mês; exportação apenas em PDF)
+- **Definições** — alteração da palavra-passe (guardada cifrada no servidor; as sessões abertas terminam ao alterar)
 
 ## Stack
 
@@ -39,6 +40,7 @@ assets/                # frontend
   events.js            # lista + formulário de evento
   clients.js           # clientes
   reports.js           # relatórios
+  settings.js          # definições (alterar palavra-passe)
   pdf.js               # gerador de PDF mensal (sem dependências)
 functions/api/
   index.mjs            # API (auth, eventos, dashboard, clientes)
@@ -76,7 +78,7 @@ openkbs fn deploy api   # só a função
 openkbs site deploy     # só o site
 ```
 
-As credenciais de acesso estão definidas em `functions/api/index.mjs` (`AUTH_USER` / `AUTH_PASS`). Para produção, recomenda-se substituir por utilizadores reais com palavras-passe cifradas.
+O acesso inicial é `animasom` / `animasom`, semeado na base de dados (tabela `app_auth`) com hash scrypt + salt no primeiro arranque. A palavra-passe pode ser alterada em **Definições** dentro da app; ao alterá-la, todos os tokens de sessão anteriores deixam de ser válidos.
 
 ---
 

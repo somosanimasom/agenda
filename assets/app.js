@@ -6,6 +6,7 @@ import { renderCalendar } from './calendar.js';
 import { renderEvents, openEventForm, setEventRefresh, setEventFilters } from './events.js';
 import { renderClients } from './clients.js';
 import { renderReports } from './reports.js';
+import { renderSettings } from './settings.js';
 
 const root = document.getElementById('root');
 
@@ -15,6 +16,7 @@ const ROUTES = {
   '/eventos': { title: 'Eventos', crumb: 'Lista e gestão de eventos', icon: 'events', render: renderEvents },
   '/clientes': { title: 'Clientes', crumb: 'Contactos e histórico', icon: 'clients', render: renderClients },
   '/relatorios': { title: 'Relatórios', crumb: 'Receitas e exportação', icon: 'reports', render: renderReports },
+  '/definicoes': { title: 'Definições', crumb: 'Conta e segurança', icon: 'lock', render: renderSettings },
 };
 
 let currentPath = '/painel';
