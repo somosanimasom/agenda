@@ -57,7 +57,7 @@ openkbs.json           # configuração do projeto OpenKBS
 
 ## Instalar no telemóvel (PWA)
 
-A aplicação é instalável como app (Progressive Web App), com ícone próprio e funcionamento offline do ecrã base:
+A aplicação é instalável como app (Progressive Web App), com o nome **Agenda**, ícone próprio e funcionamento offline do ecrã base:
 
 - **Android (Chrome):** abrir o site → menu ⋮ → **"Instalar aplicação"** / "Adicionar ao ecrã principal".
 - **iPhone (Safari):** abrir o site → botão **Partilhar** → **"Adicionar ao ecrã principal"**.

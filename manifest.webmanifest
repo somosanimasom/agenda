@@ -1,7 +1,7 @@
 {
-  "name": "AnimaSom · Agenda",
-  "short_name": "AnimaSom",
-  "description": "Gestão de eventos AnimaSom — agenda, clientes e receitas.",
+  "name": "Agenda",
+  "short_name": "Agenda",
+  "description": "Agenda de eventos AnimaSom — eventos, clientes e receitas.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
