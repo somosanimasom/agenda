@@ -39,13 +39,13 @@ export async function renderEvents(container) {
         <tbody>
           ${events.map(ev => `
           <tr data-id="${ev.id}">
-            <td><div class="ev-title">${esc(ev.title)}</div><div class="ev-sub">${typeBadge(ev.event_type)}</div></td>
-            <td><div style="font-weight:600">${esc(ev.client_name) || '—'}</div><div class="ev-sub">${esc(ev.client_phone || ev.client_email)}</div></td>
-            <td><div style="font-weight:600">${fmtDate(ev.event_date)}</div></td>
-            <td style="max-width:180px"><div style="font-weight:600">${esc(ev.location) || '—'}</div><div class="ev-sub">${esc(ev.zone)}</div></td>
-            <td class="num">${money(ev.price)}</td>
-            <td>${statusBadge(ev.status)}</td>
-            <td><div class="row-actions">
+            <td data-label="Evento"><div class="ev-title">${esc(ev.title)}</div><div class="ev-sub">${typeBadge(ev.event_type)}</div></td>
+            <td data-label="Cliente"><div style="font-weight:600">${esc(ev.client_name) || '—'}</div><div class="ev-sub">${esc(ev.client_phone || ev.client_email)}</div></td>
+            <td data-label="Data"><div style="font-weight:600">${fmtDate(ev.event_date)}</div></td>
+            <td data-label="Local" style="max-width:180px"><div style="font-weight:600">${esc(ev.location) || '—'}</div><div class="ev-sub">${esc(ev.zone)}</div></td>
+            <td data-label="Valor" class="num">${money(ev.price)}</td>
+            <td data-label="Estado">${statusBadge(ev.status)}</td>
+            <td data-label=""><div class="row-actions">
               <button class="icon-btn" data-edit="${ev.id}" title="Editar">${icons.edit}</button>
               <button class="icon-btn danger" data-del="${ev.id}" title="Eliminar">${icons.trash}</button>
             </div></td>

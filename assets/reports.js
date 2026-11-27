@@ -41,9 +41,9 @@ export async function renderReports(container) {
       ${d.byType.length ? `<table class="tbl" style="font-size:13.5px">
         <thead><tr><th>Tipo</th><th style="text-align:right">Eventos</th><th style="text-align:right">Receita</th></tr></thead>
         <tbody>${d.byType.map(t => `<tr>
-          <td style="font-weight:700">${esc(t.event_type)}</td>
-          <td class="num" style="text-align:right">${t.count}</td>
-          <td class="num" style="text-align:right">${money(t.revenue)}</td>
+          <td data-label="Tipo" style="font-weight:700">${esc(t.event_type)}</td>
+          <td data-label="Eventos" class="num" style="text-align:right">${t.count}</td>
+          <td data-label="Receita" class="num" style="text-align:right">${money(t.revenue)}</td>
         </tr>`).join('')}</tbody>
       </table>` : '<p class="muted" style="font-size:13.5px">Sem dados.</p>'}
     </div>
@@ -54,12 +54,12 @@ export async function renderReports(container) {
       <div class="table-wrap"><table class="tbl">
         <thead><tr><th>Data</th><th>Evento</th><th>Cliente</th><th>Tipo</th><th>Estado</th><th style="text-align:right">Valor</th></tr></thead>
         <tbody>${all.events.map(ev => `<tr>
-          <td class="num">${fmtDate(ev.event_date)}</td>
-          <td style="font-weight:700">${esc(ev.title)}</td>
-          <td>${esc(ev.client_name) || '—'}</td>
-          <td>${esc(ev.event_type)}</td>
-          <td>${statusLabel(ev.status)}</td>
-          <td class="num" style="text-align:right">${money(ev.price)}</td>
+          <td data-label="Data" class="num">${fmtDate(ev.event_date)}</td>
+          <td data-label="Evento" style="font-weight:700">${esc(ev.title)}</td>
+          <td data-label="Cliente">${esc(ev.client_name) || '—'}</td>
+          <td data-label="Tipo">${esc(ev.event_type)}</td>
+          <td data-label="Estado">${statusLabel(ev.status)}</td>
+          <td data-label="Valor" class="num" style="text-align:right">${money(ev.price)}</td>
         </tr>`).join('')}</tbody>
       </table></div>
     </div>`;
