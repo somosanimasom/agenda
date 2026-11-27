@@ -374,9 +374,23 @@ body.modal-open { overflow: hidden; }
   .report-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 860px) {
-  .login-wrap { grid-template-columns: 1fr; }
-  .login-brand { display: none; }
-  .login-panel { padding: 28px 20px calc(28px + env(safe-area-inset-bottom)); }
+  .login-wrap { grid-template-columns: 1fr; min-height: 100vh; min-height: 100dvh; }
+  /* full brand design on phones too: dark hero stacked above the sign-in panel */
+  .login-brand {
+    display: flex; justify-content: flex-start; gap: 22px;
+    padding: calc(24px + env(safe-area-inset-top)) 22px 26px;
+  }
+  .login-brand .brand-mark { width: 40px; height: 40px; border-radius: 11px; }
+  .login-brand .brand-mark svg { width: 22px; height: 22px; }
+  .login-brand .brand-name { font-size: 19px; }
+  .login-hero { max-width: none; }
+  .login-hero .eyebrow { margin-bottom: 14px; font-size: 11px; }
+  .login-hero h1 { font-size: 34px; }
+  .login-hero p { margin-top: 14px; font-size: 14.5px; }
+  .login-feats { margin-top: 18px; gap: 8px; }
+  .feat-chip { padding: 7px 12px; font-size: 12px; }
+  .login-foot { font-size: 12px; }
+  .login-panel { place-items: start center; padding: 28px 20px calc(28px + env(safe-area-inset-bottom)); }
   .app { grid-template-columns: 1fr; }
   .sidebar {
     position: fixed; left: 0; top: 0; bottom: 0; width: min(var(--sidebar-w), 84vw); z-index: 60;
