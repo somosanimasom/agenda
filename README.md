@@ -10,7 +10,9 @@ Aplicação de gestão de eventos da **AnimaSom** — agenda visual, clientes, r
 - **Login** — autenticação no servidor (token de sessão assinado, validade 12 h)
 - **Painel** — KPIs (eventos do mês, receita, por realizar, realizados), próximos eventos e distribuição por tipo
 - **Eventos** — lista com pesquisa e filtros (estado, tipo), criação/edição/eliminação. Formulário igual ao de referência: Data (Dia da Semana e Mês automáticos), Tipo de Evento (16 tipos, incl. **Aluguer**), Estado (Confirmado / Realizado), Nome do Cliente, **Contato** (telefone ou email), Local, Zona, Preço (€) e Notas
+- **Realizados** — catálogo automático dos eventos já realizados: ao passar a data do evento (fuso Europe/Lisbon) o evento passa automaticamente para aqui, agrupado por **Ano → Mês → Dia**, com filtros por ano/mês, pesquisa, total por mês e edição
 - **Clientes** — agregados automaticamente dos eventos, com contactos, nº de eventos e valor total
+- **Locais** — registo pessoal dos locais por onde já passou (nome, zona/região, data da visita e notas), com pesquisa, edição e eliminação
 - **Relatórios** — receita total, eventos realizados, por realizar, receita por tipo e **PDF por mês** (escolha do mês; exportação apenas em PDF)
 - **Definições** — alteração da palavra-passe (guardada cifrada no servidor; as sessões abertas terminam ao alterar)
 
@@ -36,7 +38,9 @@ assets/                # frontend
   ui.js                # componentes (modal, toast, badges, ícones)
   dashboard.js         # painel
   events.js            # lista + formulário de evento
+  realizados.js        # catálogo de eventos realizados (por dia, mês e ano)
   clients.js           # clientes
+  locais.js            # registo de locais
   reports.js           # relatórios
   settings.js          # definições (alterar palavra-passe)
   pdf.js               # gerador de PDF mensal (sem dependências)

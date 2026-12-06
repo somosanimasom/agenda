@@ -3,7 +3,9 @@ import { api, getToken, setToken, clearToken } from './api.js';
 import { icons, esc, toast } from './ui.js';
 import { renderDashboard } from './dashboard.js';
 import { renderEvents, openEventForm, setEventRefresh, setEventFilters } from './events.js';
+import { renderRealizados } from './realizados.js';
 import { renderClients } from './clients.js';
+import { renderLocais } from './locais.js';
 import { renderReports } from './reports.js';
 import { renderSettings } from './settings.js';
 
@@ -12,7 +14,9 @@ const root = document.getElementById('root');
 const ROUTES = {
   '/painel': { title: 'Painel', crumb: 'Visão geral do negócio', icon: 'dashboard', render: renderDashboard },
   '/eventos': { title: 'Eventos', crumb: 'Lista e gestão de eventos', icon: 'events', render: renderEvents },
+  '/realizados': { title: 'Realizados', crumb: 'Catálogo por dia, mês e ano', icon: 'check', render: renderRealizados },
   '/clientes': { title: 'Clientes', crumb: 'Contactos e histórico', icon: 'clients', render: renderClients },
+  '/locais': { title: 'Locais', crumb: 'Locais por onde já passei', icon: 'pin', render: renderLocais },
   '/relatorios': { title: 'Relatórios', crumb: 'Receitas e exportação', icon: 'reports', render: renderReports },
   '/definicoes': { title: 'Definições', crumb: 'Conta e segurança', icon: 'lock', render: renderSettings },
 };

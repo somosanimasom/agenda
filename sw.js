@@ -1,10 +1,11 @@
 // AnimaSom Agenda — service worker (app shell offline; API always network)
-const CACHE = 'animasom-shell-v3';
+const CACHE = 'animasom-shell-v5';
 const SHELL = [
   './', './index.html',
   './assets/app.css', './assets/app.js', './assets/api.js', './assets/ui.js',
   './assets/dashboard.js', './assets/events.js',
   './assets/clients.js', './assets/reports.js', './assets/settings.js', './assets/pdf.js',
+  './assets/locais.js', './assets/realizados.js',
   './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];

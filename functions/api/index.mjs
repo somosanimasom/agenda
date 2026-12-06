@@ -97,6 +97,16 @@ async function ensureSchema(db) {
       hash       TEXT NOT NULL,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+    CREATE TABLE IF NOT EXISTS venues (
+      id         TEXT PRIMARY KEY,
+      name       TEXT NOT NULL,
+      zone       TEXT NOT NULL DEFAULT '',
+      visit_date DATE,
+      notes      TEXT NOT NULL DEFAULT '',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    );
+    CREATE INDEX IF NOT EXISTS venues_name_idx ON venues (name);
   `);
   schemaReady = true;
 }
@@ -151,13 +161,25 @@ function cleanEvent(input, existing = {}) {
 
 function rowToEvent(r) {
   const date = r.event_date instanceof Date ? r.event_date.toISOString().slice(0, 10) : String(r.event_date).slice(0, 10);
-  return { ...r, event_date: date, guests: Number(r.guests), price: Number(r.price), deposit: Number(r.deposit) };
+  // Auto-move: once the event date has passed (Europe/Lisbon), the event counts as
+  // realized everywhere (lists, dashboard, reports) without touching the stored row.
+  const done = r.status === 'concluido' || (date && date < todayISO());
+  return {
+    ...r, event_date: date, guests: Number(r.guests), price: Number(r.price), deposit: Number(r.deposit),
+    status: done ? 'concluido' : r.status,
+    payment_status: done ? 'pago' : r.payment_status,
+  };
 }
+const todayISO = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Lisbon' });
 
 // ---- Handlers ------------------------------------------------------------
 async function listEvents(db, body) {
   const where = []; const params = [];
-  if (body.status) { params.push(body.status); where.push(`status = $${params.length}`); }
+  if (body.status === 'concluido') {
+    params.push(todayISO()); where.push(`(status = 'concluido' OR event_date < $${params.length}::date)`);
+  } else if (body.status === 'confirmado') {
+    params.push(todayISO()); where.push(`(status = 'confirmado' AND event_date >= $${params.length}::date)`);
+  } else if (body.status) { params.push(body.status); where.push(`status = $${params.length}`); }
   if (body.event_type) { params.push(body.event_type); where.push(`event_type = $${params.length}`); }
   if (body.from) { params.push(body.from); where.push(`event_date >= $${params.length}`); }
   if (body.to) { params.push(body.to); where.push(`event_date <= $${params.length}`); }
@@ -165,7 +187,8 @@ async function listEvents(db, body) {
     params.push(`%${body.q}%`);
     where.push(`(title ILIKE $${params.length} OR client_name ILIKE $${params.length} OR location ILIKE $${params.length})`);
   }
-  const sql = `SELECT * FROM events ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY event_date ASC, start_time ASC`;
+  const dir = body.order === 'desc' ? 'DESC' : 'ASC';
+  const sql = `SELECT * FROM events ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY event_date ${dir}, start_time ${dir}`;
   const { rows } = await db.query(sql, params);
   return json({ events: rows.map(rowToEvent) });
 }
@@ -213,8 +236,8 @@ async function dashboard(db) {
         COUNT(*) FILTER (WHERE event_date >= $1)::int AS upcoming,
         COUNT(*) FILTER (WHERE event_date >= $2 AND event_date < ($2::date + interval '1 month'))::int AS this_month,
         COUNT(*) FILTER (WHERE status = 'pendente')::int AS pending,
-        COUNT(*) FILTER (WHERE status = 'confirmado')::int AS confirmed,
-        COUNT(*) FILTER (WHERE status = 'concluido')::int AS completed,
+        COUNT(*) FILTER (WHERE status = 'confirmado' AND event_date >= $1)::int AS confirmed,
+        COUNT(*) FILTER (WHERE status = 'concluido' OR event_date < $1)::int AS completed,
         COUNT(*) FILTER (WHERE status = 'cancelado')::int AS cancelled
       FROM events`, [today, monthStart]),
     db.query(`SELECT
@@ -252,6 +275,74 @@ async function listClients(db) {
       MAX(event_date) AS last_event
     FROM events WHERE client_name <> '' GROUP BY client_name ORDER BY total_spent DESC`);
   return json({ clients: rows.map(r => ({ ...r, events: Number(r.events), total_spent: Number(r.total_spent) })) });
+}
+
+// ---- Locais (venues log) ---------------------------------------------------
+const VENUE_FIELDS = ['name', 'zone', 'visit_date', 'notes'];
+
+function cleanVenue(input, existing = {}) {
+  const v = {};
+  for (const f of VENUE_FIELDS) {
+    v[f] = input[f] !== undefined ? input[f] : (existing[f] !== undefined ? existing[f] : '');
+  }
+  v.name = String(v.name || '').trim();
+  v.zone = String(v.zone || '').trim();
+  v.notes = String(v.notes || '');
+  const d = String(v.visit_date || '').slice(0, 10);
+  v.visit_date = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null;
+  if (!v.name) throw new Error('O nome do local é obrigatório.');
+  return v;
+}
+
+function rowToVenue(r) {
+  const d = r.visit_date instanceof Date ? r.visit_date.toISOString().slice(0, 10)
+    : (r.visit_date ? String(r.visit_date).slice(0, 10) : null);
+  return { ...r, visit_date: d };
+}
+
+async function listVenues(db, body) {
+  const where = []; const params = [];
+  if (body.q) {
+    params.push(`%${body.q}%`);
+    where.push(`(name ILIKE $${params.length} OR zone ILIKE $${params.length} OR notes ILIKE $${params.length})`);
+  }
+  const sql = `SELECT * FROM venues ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY name ASC`;
+  const { rows } = await db.query(sql, params);
+  return json({ venues: rows.map(rowToVenue) });
+}
+
+async function getVenue(db, body) {
+  const { rows } = await db.query('SELECT * FROM venues WHERE id = $1', [body.id]);
+  if (!rows.length) return json({ error: 'not_found' }, 200);
+  return json({ venue: rowToVenue(rows[0]) });
+}
+
+async function createVenue(db, body) {
+  const v = cleanVenue(body.venue || body);
+  const id = crypto.randomUUID();
+  const cols = ['id', ...VENUE_FIELDS];
+  const vals = [id, ...VENUE_FIELDS.map(f => v[f])];
+  const ph = vals.map((_, i) => `$${i + 1}`);
+  const { rows } = await db.query(
+    `INSERT INTO venues (${cols.join(',')}) VALUES (${ph.join(',')}) RETURNING *`, vals);
+  return json({ venue: rowToVenue(rows[0]) });
+}
+
+async function updateVenue(db, body) {
+  const { rows: cur } = await db.query('SELECT * FROM venues WHERE id = $1', [body.id]);
+  if (!cur.length) return json({ error: 'not_found' }, 200);
+  const v = cleanVenue(body.venue || body, rowToVenue(cur[0]));
+  const sets = VENUE_FIELDS.map((f, i) => `${f} = $${i + 1}`);
+  const vals = VENUE_FIELDS.map(f => v[f]);
+  vals.push(body.id);
+  const { rows } = await db.query(
+    `UPDATE venues SET ${sets.join(',')}, updated_at = now() WHERE id = $${vals.length} RETURNING *`, vals);
+  return json({ venue: rowToVenue(rows[0]) });
+}
+
+async function deleteVenue(db, body) {
+  await db.query('DELETE FROM venues WHERE id = $1', [body.id]);
+  return json({ ok: true });
 }
 
 // ---- Router --------------------------------------------------------------
@@ -301,6 +392,11 @@ export const handler = async (event) => {
       case 'events.delete': return await deleteEvent(db, body);
       case 'dashboard': return await dashboard(db);
       case 'clients.list': return await listClients(db);
+      case 'venues.list': return await listVenues(db, body);
+      case 'venues.get': return await getVenue(db, body);
+      case 'venues.create': return await createVenue(db, body);
+      case 'venues.update': return await updateVenue(db, body);
+      case 'venues.delete': return await deleteVenue(db, body);
       default: return json({ error: 'unknown_action' }, 400);
     }
   } catch (error) {

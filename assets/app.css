@@ -235,8 +235,12 @@ table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
 .tbl tbody tr:last-child td { border-bottom: none; }
 .tbl .ev-title { font-weight: 700; color: var(--text); }
 .tbl .ev-sub { font-size: 12.5px; color: var(--text-3); margin-top: 2px; }
+.note-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tbl .num { font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums; }
 .row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.rl-day { display: flex; flex-direction: column; align-items: center; line-height: 1.15; min-width: 40px; }
+.rl-day .d { font-family: var(--font-display); font-size: 19px; font-weight: 700; color: var(--text); }
+.rl-day .w { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); }
 .icon-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); display: grid; place-items: center; color: var(--text-2); transition: all .12s; }
 .icon-btn svg { width: 15px; height: 15px; }
 .icon-btn:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-050); }
@@ -480,6 +484,7 @@ body.modal-open { overflow: hidden; }
   .tbl td[data-label=""] { display: flex; justify-content: flex-end; }
   .tbl td[data-label=""]::before { content: none; }
   .tbl td .ev-title, .tbl td .ev-sub { white-space: normal; }
+  .tbl td .note-clamp { -webkit-line-clamp: 3; text-align: right; }
   .row-actions { justify-content: flex-end; }
   /* modal as bottom sheet */
   .modal-overlay { padding: 0; align-items: flex-end; }
